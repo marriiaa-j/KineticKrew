@@ -248,8 +248,8 @@ app.get("/api/workouts/suggestions", async (req, res) => {
     // Collect filters from each question
     const filters = {};
     addFilters(answers.workout_preferences || [], PREFERENCE_FILTERS, filters);
-    addFilters( answers.fitness_goals || [] , PREFERENCE_FILTERS, filters);
-    addFilters(answers.barriers || [], GOAL_FILTERS, filters);
+    addFilters( answers.fitness_goals || [] , GOAL_FILTERS, filters);
+    addFilters(answers.barriers || [], BARRIER_FILTERS, filters);
 
     // Build the URL
     const params = new URLSearchParams({ limit: "13" });
@@ -282,6 +282,70 @@ app.get("/api/workouts/suggestions", async (req, res) => {
   }
 });
 
+/**
+ *Returns one focus group's exercises, adjusted to the user's level and equipment.
+ * @route GET /api/workouts/focus/:group
+*/
+app.get("/api/workouts/focus/:group", async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: "Not logged in" });
+
+  const group = FOCUS_GROUPS[req.params.group]; //returns route for a focus group
+  if (!group) return res.status(404).json({ error: "Unknown focus group" });
+
+  try {
+    const [rows] = await db.query("SELECT * FROM questionnaire_responses WHERE user_id = ?", [req.user.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Complete the questionnaire first" });
+    }
+    const answers = rows[0];
+    const rules = LEVEL_RULES[answers.fitness_level] || LEVEL_RULES.Beginner; //default beginner
+
+     // Start with this group's body parts
+    const filters = { bodyParts: [...group.bodyParts] };
+
+    // Only borrow EQUIPMENT from preferences/barriers (e.g. at-home → bodyweight)
+    const extra = {};
+    addFilters(answers.workout_preferences || [], PREFERENCE_FILTERS, extra);
+    addFilters(answers.barriers || [], BARRIER_FILTERS, extra);
+    if (extra.equipments) filters.equipments = extra.equipments; 
+
+    // Build the URL
+    const params = new URLSearchParams({ limit: "25" });
+    for (const [key, values] of Object.entries(filters)) {
+      params.set(key, [...new Set(values)].join(","));
+    }
+    const url = `${EXERCISEDB_URL}?${params}`;
+    console.log("Focus URL:", url);
+
+    // Call ExerciseDB
+    const response = await fetch(url);
+    if (!response.ok) {
+      return res.status(502).json({ error: "Exercise service unavailable" });
+    }
+    const body = await response.json();
+
+   // Remove exercises that use equipment this level should avoid
+    const allowed = body.data.filter((ex) =>
+      !ex.equipments.some((eq) => rules.avoidEquipment.includes(eq)) 
+    );
+
+    // Keep a few exercises and convert them to our shape
+    const exercises = allowed.slice(0,3).map((ex) => toExercise(ex, rules, false));
+
+    res.json({
+      id: group.id,
+      title: group.title,
+      category: group.category,
+      subtitle: group.subtitle,
+      image: group.image,
+      exercises,
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load focus workout" });
+  }
+});
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
