@@ -1,3 +1,4 @@
+
 .homepage-dashboard {
   display: flex;
   min-height: 100vh;
@@ -182,8 +183,65 @@
 }
 
 .homepage-notification {
-  font-size: 22px;
-  cursor: default;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.homepage-notification-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  background-color: #393052;
+  border: none;
+  border-radius: 50%;
+  color: #BBA7FF;
+  cursor: pointer;
+}
+
+.homepage-notification-button:hover {
+  background-color: #302946;
+}
+
+.homepage-notification-dropdown {
+  position: absolute;
+  top: 55px;
+  right: 0;
+  width: 300px;
+  padding: 20px;
+  box-sizing: border-box;
+  background-color: #302946;
+  border: 1px solid #514469;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  z-index: 100;
+}
+
+.homepage-notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #514469;
+}
+
+.homepage-notification-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #FFFFFF;
+}
+
+.homepage-notification-header svg {
+  color: #BBA7FF;
+}
+
+.homepage-notification-dropdown p {
+  margin: 15px 0 0;
+  font-size: 14px;
+  color: #D3CEE1;
 }
 
 .homepage-profile {
@@ -194,40 +252,47 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 45px;
+  gap: 8px;
+  min-width: 65px;
   height: 45px;
-  padding: 0;
+  padding: 0 10px;
   border: none;
-  border-radius: 50%;
+  border-radius: 25px;
   background-color: #393052;
-  font-size: 23px;
+  color: #BBA7FF;
   cursor: pointer;
 }
 
 .homepage-profile-button:hover {
-  background-color: #BBA7FF;
+  background-color: #302946;
 }
 
 .homepage-profile-dropdown {
   position: absolute;
   top: 55px;
   right: 0;
-  width: 170px;
+  width: 190px;
   padding: 8px;
   background-color: #302946;
   border: 1px solid #514469;
   border-radius: 12px;
-  box-shadow: 0 8px 25px rgba(23, 21, 43, 0.15);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
   z-index: 100;
 }
 
 .homepage-profile-dropdown a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 12px;
   color: #FFFFFF;
   text-decoration: none;
   font-size: 14px;
   border-radius: 8px;
+}
+
+.homepage-profile-dropdown a svg {
+  color: #BBA7FF;
 }
 
 .homepage-profile-dropdown a:hover {
@@ -309,4 +374,173 @@
   color: #BBA7FF;
   font-size: 14px;
   margin-top: 10px;
+}
+
+/* Log Out Dropdown Option */
+.homepage-logout-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.homepage-logout-option svg {
+  color: #BBA7FF;
+}
+
+.homepage-logout-option:hover {
+  background-color: #393052;
+}
+
+/* Log Out Overlay */
+.homepage-logout-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 2000;
+}
+
+/* Confirmation Popup */
+.homepage-logout-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 25px;
+  box-sizing: border-box;
+  background-color: #302946;
+  border: 1px solid #514469;
+  border-radius: 15px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+}
+
+/* Popup Header */
+.homepage-logout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.homepage-logout-header h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 22px;
+}
+
+.homepage-logout-header svg {
+  color: #BBA7FF;
+}
+
+/* Confirmation Message */
+.homepage-logout-modal p {
+  margin: 20px 0 25px;
+  color: #D3CEE1;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Popup Buttons */
+.homepage-logout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.homepage-logout-actions button {
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Cancel Button */
+.homepage-logout-cancel {
+  background-color: transparent;
+  border: 1px solid #514469;
+  color: #FFFFFF;
+}
+
+.homepage-logout-cancel:hover {
+  background-color: #393052;
+}
+
+/* Confirm Log Out Button */
+.homepage-logout-confirm {
+  background-color: #BBA7FF;
+  border: 1px solid #BBA7FF;
+  border-radius: 8px;
+  color: #17152B;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.homepage-logout-confirm:hover {
+  background-color: #D0C2FF;
+}
+
+.homepage-logout-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.homepage-logout-error {
+  color: #FFB4B4 !important;
+  font-size: 14px;
+}
+
+/* Successfully Logged Out Popup */
+.homepage-logout-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 15px;
+}
+
+.homepage-logout-success-icon {
+  color: #BBA7FF;
+}
+
+.homepage-logout-success h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 22px;
+}
+
+.homepage-logout-success p {
+  margin: 0 0 10px;
+  color: #D3CEE1;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Go to Landing Page Button */
+.homepage-landing-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+}
+
+.homepage-landing-button svg {
+  flex-shrink: 0;
 }
