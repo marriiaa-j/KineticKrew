@@ -47,7 +47,6 @@ function SignIn() {
             <section className="signin-card">
                 <h1>Welcome Back!</h1>
                 <p className= "signin-subtitle">Sign in to your KineticKrew account</p>
-
                 <form onSubmit={handleSubmit}>
                     <label htmlFor="emailOrUsername">Email or Username</label>
                     <input
