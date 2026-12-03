@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { 
   House,
@@ -20,12 +20,23 @@ import {
 import './Homepage.css';
 import './WorkoutPage.css';
 
+//Base URL of express backend
+const API_URL ='http:localhost:400';
 
 function WorkoutPage() { // This is the main component for the Workout Page
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const [selectedCategory, setSelectedCategory] = useState( 
+    useSearchParams.get('tab') === 'for-you'? 'Personalized':'All'
+  );
+
+  //personalize data from GET api/workouts/suggestions
+  const [forYou, setForYou] = useState(null);
+  const [forYouLoading, setForYouLoading] = useState(false);
+  const [forYouError, setForYouError] = useState(null); // { status, message }
+  const [openingFocus, setOpeningFocus] = useState(null); // id of the focus card being loaded
   const [selectedMuscleCategory, setSelectedMuscleCategory] = useState('All');
   
 
@@ -41,7 +52,9 @@ function WorkoutPage() { // This is the main component for the Workout Page
     Subtitles: 'Arms · Chest · Back',
     image: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e',
     exercises: [
-    { id:'01qpYSe', name:'push-up', gifUrl:'...', sets:3, reps:10, instruction:ex.instruction}
+      { name: 'Push-Ups', duration: '3 sets of 10' },
+    { name: 'Dumbbell Rows', duration: '3 sets of 12' },
+    { name: 'Shoulder Press', duration: '3 sets of 10' }
   ]
   },
   {
@@ -121,6 +134,44 @@ function handleMuscleCategory(category) {
 //workout details
 const navigate = useNavigate();
 
+useEffect(() => {
+  if (selectedCategory !== 'Personalized' || forYou || forYouLoading || forYouError) return;
+ 
+  setForYouLoading(true);
+  fetch(`${API_URL}/api/workouts/suggestions`, { credentials: 'include' })
+    .then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) {
+        setForYouError({ status: res.status, message: data.error || 'Could not load your workouts.' });
+        return;
+      }
+      setForYou(data);
+    })
+    .catch(() => setForYouError({ status: 0, message: 'Could not reach the server. Is the backend running?' }))
+    .finally(() => setForYouLoading(false));
+}, [selectedCategory, forYou, forYouLoading, forYouError]);
+ 
+/**
+ * CM: Loads one focus group's exercises (GET /api/workouts/focus/:group),
+ * then opens the workout detail page with them.
+ * @param {string} groupId - e.g. 'upper'
+ */
+async function openFocusGroup(groupId) {
+  setOpeningFocus(groupId);
+  try {
+    const res = await fetch(`${API_URL}/api/workouts/focus/${groupId}`, { credentials: 'include' });
+    const data = await res.json();
+    if (!res.ok) {
+      setForYouError({ status: res.status, message: data.error || 'Could not load this workout.' });
+      return;
+    }
+    navigate(`/workout/${groupId}`, { state: data });
+  } catch {
+    setForYouError({ status: 0, message: 'Could not reach the server. Is the backend running?' });
+  } finally {
+    setOpeningFocus(null);
+  }
+}
 const yogaWorkout = {
   title: 'Yoga & Stretching',
   image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b',
