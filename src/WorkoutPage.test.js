@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
-import WorkoutPage from './WorkoutPage';
+import WorkoutPage from './workoutpage';
 
 test('renders the workout page', () => {
   render(

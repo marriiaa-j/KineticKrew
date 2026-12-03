@@ -259,23 +259,35 @@ const yogaWorkout = {
       Discover workouts, explore exercises, and build your fitness routine.
     </p>
 
- <div className="workout-categories">
-{['All', 'Strength', 'Cardio', 'Flexibility'].map((category) => (
-    <button
-      key={category}
-      className={`category-button ${
-        selectedCategory === category ? 'active' : ''
-      }`}
-      onClick={() => setSelectedCategory(category)}
-    >
-      {category}
-    </button>
-  ))}
+<div className="workout-categories">
+  {['All', 'Strength', 'Cardio', 'Flexibility', 'Personalized'].map(
+    (category) => (
+      <button
+        type="button"
+        key={category}
+        className={`category-button ${
+          selectedCategory === category ? 'active' : ''
+        }`}
+        onClick={() => setSelectedCategory(category)}
+      >
+        {category === 'Personalized' ? 'For You' : category}
+      </button>
+    )
+  )}
 </div>
 
+{selectedCategory === 'Personalized' && (
+  <section className="personalized-empty-state">
+    <h2>Your Personalized Workouts</h2>
+    <p>Your customized workouts will appear here.</p>
+  </section>
+)}
 
-<section
-  className="featured-workout"
+
+
+
+{selectedCategory !== 'Personalized' && (
+  <section className="featured-workout"
   onClick={() =>
     navigate('/workout/morning-yoga', {
       state: yogaWorkout
@@ -293,12 +305,15 @@ const yogaWorkout = {
   </div>
 
 </section>
+)}
 
+{selectedCategory !== 'Personalized' && (
 <div className="body-focus-heading">
   <h2>Explore by Body Focus</h2>
   <a href="#muscle-groups">View All →</a>
 </div>
-
+)}
+{selectedCategory !== 'Personalized' && (
 <section className="body-focus-grid">
   {filteredBodyFocusWorkouts.map((workout) => (
     <article
@@ -323,7 +338,9 @@ const yogaWorkout = {
     </article>
   ))}
 </section>
+)}
 
+{selectedCategory !== 'Personalized' && (
 <section
   id="muscle-groups"
   className="muscle-groups-section"
@@ -556,13 +573,9 @@ const yogaWorkout = {
   </article>
 )}
     
-
-
-
-
 </div>
-
 </section>
+)}
 
 </section>
 
