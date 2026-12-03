@@ -49,7 +49,7 @@ const router = createBrowserRouter([
   },
   {
   path: "/workouts",
-  element: <WorkoutPage />,
+  element: <WorkoutPage/>,
   },
   {
     path: "/signin",

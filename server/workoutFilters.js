@@ -21,9 +21,9 @@ const BARRIER_FILTERS = {
 };
 
 const LEVEL_RULES = {
-  Beginner:     { sets: 2, reps: 10, holdSeconds: 20, avoidEquipment: ["barbell"] },
-  Intermediate: { sets: 3, reps: 12, holdSeconds: 30, avoidEquipment: [] },
-  Advanced:     { sets: 4, reps: 12, holdSeconds: 45, avoidEquipment: [] },
+  Beginner:     { sets: 2, reps: 10, holdSeconds: 20, avoidEquipment: ["barbell"], avoidNameKeywords: ["impossible", "one arm", "weighted", "single leg", "muscle up", "handstand"] },
+  Intermediate: { sets: 3, reps: 12, holdSeconds: 30, avoidEquipment: [], avoidNameKeywords: [] },
+  Advanced:     { sets: 4, reps: 12, holdSeconds: 45, avoidEquipment: [], avoidNameKeywords: [] },
 };
 
 const FOCUS_GROUPS = {
@@ -94,6 +94,34 @@ function toExercise(ex, rules, timed) {
   return exercise;
 }
 
-module.exports = {PREFERENCE_FILTERS,GOAL_FILTERS,BARRIER_FILTERS,LEVEL_RULES,FOCUS_GROUPS, addFilters,toExercise};
+/** Words that mean an exercise is held for time instead of counted in reps. */
+const TIMED_KEYWORDS = ["stretch", "pose", "dog", "hold", "plank"];
+
+/**
+ * Checks whether an exercise should be timed (seconds) instead of reps.
+ * @param {Object} ex - One exercise from ExerciseDB.
+ * @returns {boolean} true if its name contains a timed keyword.
+ */
+function isTimed(ex) {
+  const name = ex.name.toLowerCase();
+  return TIMED_KEYWORDS.some((word) => name.includes(word));
+}
+
+/**
+ * Returns a shuffled copy of a list using Fisher-Yates method, so users get variety.
+ * The original list is not changed.
+ * @param {Array} list - Any array.
+ * @returns {Array} A new array in random order.
+ */
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+module.exports = {PREFERENCE_FILTERS,GOAL_FILTERS,BARRIER_FILTERS,LEVEL_RULES,FOCUS_GROUPS, addFilters,toExercise,isTimed,shuffle};
 
 

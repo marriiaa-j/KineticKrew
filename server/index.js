@@ -10,7 +10,7 @@
 require("dotenv").config({ path: require("path").join(__dirname, ".env") });
 const db = require("./db");
 
-const { PREFERENCE_FILTERS, GOAL_FILTERS, BARRIER_FILTERS, LEVEL_RULES, FOCUS_GROUPS, addFilters, toExercise } = require("./workoutFilters"); 
+const { PREFERENCE_FILTERS, GOAL_FILTERS, BARRIER_FILTERS, LEVEL_RULES, FOCUS_GROUPS, addFilters, toExercise, isTimed, shuffle } = require("./workoutFilters"); 
 const EXERCISEDB_URL = "https://oss.exercisedb.dev/api/v1/exercises";
 
 const express = require("express");
@@ -324,13 +324,18 @@ app.get("/api/workouts/focus/:group", async (req, res) => {
     }
     const body = await response.json();
 
-   // Remove exercises that use equipment this level should avoid
-    const allowed = body.data.filter((ex) =>
-      !ex.equipments.some((eq) => rules.avoidEquipment.includes(eq)) 
-    );
+    // Remove exercises this level should avoid (by equipment or by name)
+    const allowed = body.data.filter((ex) => {
+      const name = ex.name.toLowerCase();
+      const badEquipment = ex.equipments.some((eq) => rules.avoidEquipment.includes(eq));
+      const badName = rules.avoidNameKeywords.some((word) => name.includes(word));
+      return !badEquipment && !badName;
+    });
 
-    // Keep a few exercises and convert them to our shape
-    const exercises = allowed.slice(0,3).map((ex) => toExercise(ex, rules, false));
+    // Shuffle for variety, keep 3, and convert to our shape
+    const exercises = shuffle(allowed)
+      .slice(0, 3)
+      .map((ex) => toExercise(ex, rules, isTimed(ex)));
 
     res.json({
       id: group.id,
@@ -347,6 +352,11 @@ app.get("/api/workouts/focus/:group", async (req, res) => {
   }
 });
 
+if(require.main ==module){ // UNIT TESTING to only start the server when this file is running 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+}
+
+module.exports = {checkOne, checkList, LEVELS, PREFERENCES};
+
