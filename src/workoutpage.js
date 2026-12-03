@@ -122,7 +122,7 @@ function handleMuscleCategory(category) {
 const navigate = useNavigate();
 
 const yogaWorkout = {
-  title: 'Morning Yoga & Stretching',
+  title: 'Yoga & Stretching',
   image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b',
   exercises: [
     { name: 'Downward Dog', duration: '20 seconds' },
