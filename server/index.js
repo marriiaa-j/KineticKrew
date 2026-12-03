@@ -10,7 +10,7 @@
 require("dotenv").config({ path: require("path").join(__dirname, ".env") });
 const db = require("./db");
 
-const { PREFERENCE_FILTERS, GOAL_FILTERS, BARRIER_FILTERS, LEVEL_RULES, FOCUS_GROUPS, addFilters, toExercise, isTimed, shuffle } = require("./workoutFilters"); 
+const { PREFERENCE_FILTERS, GOAL_FILTERS, BARRIER_FILTERS, LEVEL_RULES, TIME_RULES, GOAL_PLANS,equipmentFor, equipmentLabel, pickGoal, minutesFor, focusGroupsFor, FOCUS_GROUPS, addFilters, toExercise, isTimed, shuffle, filterByLevel } = require("./workoutFilters"); 
 const EXERCISEDB_URL = "https://oss.exercisedb.dev/api/v1/exercises";
 
 const express = require("express");
@@ -231,6 +231,32 @@ app.get("/api/questionnaire/me", async (req, res) => {
     res.status(500).json({ error: "Failed to load questionnaire" });
   }
 });
+
+//load logged-in user questionnaire answers
+async function getAnswers(userId) {
+  const [rows] = await db.query("SELECT * FROM questionnaire_responses WHERE user_id = ?", [userId]);
+  return rows[0] || null;
+}
+
+//Calls ExerciseDB with the given filters
+async function fetchExercises(filters, limit) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  for (const [key, values] of Object.entries(filters)) {
+    params.set(key, [...new Set(values)].join(","));
+  }
+  const url = `${EXERCISEDB_URL}?${params}`;
+  console.log("ExerciseDB URL:", url);
+ 
+  const response = await fetch(url);
+  if (!response.ok) {
+    const err = new Error("ExerciseDB request failed");
+    err.code = "EXERCISEDB_DOWN";
+    throw err;
+  }
+  const body = await response.json();
+  return body.data || [];
+}
+
 /**
  * Returns workout based on answ mapped to filter
  */
@@ -239,49 +265,48 @@ app.get("/api/workouts/suggestions", async (req, res) => {
   if(!req.user) return res.status(401).json({ error: "Not logged in" });                                                    
 
   try {
-    const [rows] = await db.query( "SELECT * FROM questionnaire_responses WHERE user_id = ?", [req.user.id]);
-    if (rows.length === 0) {
-      return res.status(404).json({ error: "Complete the questionnaire first" });
-    }
-    const answers = rows[0];
-
-    // Collect filters from each question
-    const filters = {};
-    addFilters(answers.workout_preferences || [], PREFERENCE_FILTERS, filters);
-    addFilters( answers.fitness_goals || [] , GOAL_FILTERS, filters);
-    addFilters(answers.barriers || [], BARRIER_FILTERS, filters);
-
-    // Build the URL
-    const params = new URLSearchParams({ limit: "13" });
-    for (const [key, values] of Object.entries(filters)) {
-      params.set(key,[...new Set(values)].join(","));
-    }
-    const url = `${EXERCISEDB_URL}?${params}`;
-    console.log("ExerciseDB URL:", url);
-
-    // Call ExerciseDB
-    const response = await fetch(url);
-    if (!response.ok) { 
+    const answers = await getAnswers(req.user.id);
+    if (!answers) return res.status(404).json({ error: "Complete the questionnaire first" });
+ 
+    const level = LEVEL_RULES[answers.fitness_level] ? answers.fitness_level : "Beginner";
+    const rules = LEVEL_RULES[level];
+    const goal = pickGoal(answers.fitness_goals);
+    const plan = GOAL_PLANS[goal];
+    const minutes = minutesFor(answers.barriers);
+    const count = TIME_RULES[minutes];
+ 
+    // Body parts come from the goal; equipment from preferences/barriers
+    const filters = { ...GOAL_FILTERS[goal] };
+    const equipments = equipmentFor(answers);
+    if (equipments) filters.equipments = equipments;
+ 
+    const exercises = shuffle(filterByLevel(await fetchExercises(filters, 25), rules))
+      .slice(0, count)
+      .map((ex) => toExercise(ex, rules, plan.timed || isTimed(ex)));
+ 
+    res.json({
+      featured: {
+        id: "featured",
+        title: plan.title,
+        goal,
+        level,
+        minutes,
+        equipment: equipmentLabel(equipments),
+        image: plan.image,
+        exercises,
+      },
+      focusGroups: focusGroupsFor(answers.fitness_goals),
+    });
+  } catch (err) {
+    if (err.code === "EXERCISEDB_DOWN") {
       return res.status(502).json({ error: "Exercise service unavailable" });
     }
-    const body = await response.json();
-
-    // Send back only what React needs
-    const suggestions = body.data.map((ex) => ({
-      id: ex.exerciseId,
-      name:ex.name,
-      gifUrl: ex.gifUrl,
-      targetMuscles: ex.targetMuscles,
-      instructions: ex.instructions,
-    }));
-
-    res.json(suggestions);
-  } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to load suggestions" });
   }
 });
-
+ 
+/**
 /**
  *Returns one focus group's exercises, adjusted to the user's level and equipment.
  * @route GET /api/workouts/focus/:group
@@ -293,70 +318,41 @@ app.get("/api/workouts/focus/:group", async (req, res) => {
   if (!group) return res.status(404).json({ error: "Unknown focus group" });
 
   try {
-    const [rows] = await db.query("SELECT * FROM questionnaire_responses WHERE user_id = ?", [req.user.id]);
-    if (rows.length === 0) {
-      return res.status(404).json({ error: "Complete the questionnaire first" });
-    }
-    const answers = rows[0];
+    const answers = await getAnswers(req.user.id);
+    if (!answers) return res.status(404).json({ error: "Complete the questionnaire first" });
+    
     const rules = LEVEL_RULES[answers.fitness_level] || LEVEL_RULES.Beginner; //default beginner
 
      // Start with this group's body parts
     const filters = { bodyParts: [...group.bodyParts] };
+    const equipments = equipmentFor(answers);
+    if(equipments)filters.equipments = equipments;
 
-    // Only borrow EQUIPMENT from preferences/barriers (e.g. at-home → bodyweight)
-    const extra = {};
-    addFilters(answers.workout_preferences || [], PREFERENCE_FILTERS, extra);
-    addFilters(answers.barriers || [], BARRIER_FILTERS, extra);
-    if (extra.equipments) filters.equipments = extra.equipments; 
-
-    // Build the URL
-    const params = new URLSearchParams({ limit: "25" });
-    for (const [key, values] of Object.entries(filters)) {
-      params.set(key, [...new Set(values)].join(","));
-    }
-    const url = `${EXERCISEDB_URL}?${params}`;
-    console.log("Focus URL:", url);
-
-    // Call ExerciseDB
-    const response = await fetch(url);
-    if (!response.ok) {
-      return res.status(502).json({ error: "Exercise service unavailable" });
-    }
-    const body = await response.json();
-
-    // Remove exercises this level should avoid (by equipment or by name)
-    const allowed = body.data.filter((ex) => {
-      const name = ex.name.toLowerCase();
-      const badEquipment = ex.equipments.some((eq) => rules.avoidEquipment.includes(eq));
-      const badName = rules.avoidNameKeywords.some((word) => name.includes(word));
-      return !badEquipment && !badName;
-    });
-
-    // Shuffle for variety, keep 3, and convert to our shape
-    const exercises = shuffle(allowed)
+     const exercises = shuffle(filterByLevel(await fetchExercises(filters, 25), rules))
       .slice(0, 3)
       .map((ex) => toExercise(ex, rules, isTimed(ex)));
-
-    res.json({
-      id: group.id,
-      title: group.title,
-      category: group.category,
-      subtitle: group.subtitle,
-      image: group.image,
-      exercises,
-    });
-
+ 
+    const { bodyParts, ...display } = group;
+    res.json({ ...display, exercises });
   } catch (err) {
+    if (err.code === "EXERCISEDB_DOWN") {
+      return res.status(502).json({ error: "Exercise service unavailable" });
+    }
     console.error(err);
     res.status(500).json({ error: "Failed to load focus workout" });
   }
 });
 
-if(require.main ==module){ // UNIT TESTING to only start the server when this file is running 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+//Start the server only when this file is run directly (node index.js),
+// not when a test file loads it with require("./index").
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
 }
-
-module.exports = {checkOne, checkList, LEVELS, PREFERENCES};
-
+ 
+// Exported for unit testing
+module.exports = {
+  checkOne, checkList,
+  SEXES, LEVELS, GOALS, DAYS_PER_WEEK, PREFERENCES, BARRIERS,
+};

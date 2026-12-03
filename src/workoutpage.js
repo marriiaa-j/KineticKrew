@@ -21,15 +21,16 @@ import './Homepage.css';
 import './WorkoutPage.css';
 
 //Base URL of express backend
-const API_URL ='http:localhost:400';
+const API_URL ='http://localhost:4000';
 
 function WorkoutPage() { // This is the main component for the Workout Page
+  const [searchParams] = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedCategory, setSelectedCategory] = useState( 
-    useSearchParams.get('tab') === 'for-you'? 'Personalized':'All'
+    searchParams.get('tab') === 'for-you'? 'Personalized':'All'
   );
 
   //personalize data from GET api/workouts/suggestions
@@ -49,7 +50,7 @@ function WorkoutPage() { // This is the main component for the Workout Page
     id:'upper',
     title: 'Upper Body',
     category: 'Strength',
-    Subtitles: 'Arms · Chest · Back',
+    description: 'Arms · Chest · Back',
     image: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e',
     exercises: [
       { name: 'Push-Ups', duration: '3 sets of 10' },
@@ -172,6 +173,7 @@ async function openFocusGroup(groupId) {
     setOpeningFocus(null);
   }
 }
+
 const yogaWorkout = {
   title: 'Yoga & Stretching',
   image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b',
@@ -327,16 +329,61 @@ const yogaWorkout = {
   )}
 </div>
 
-{selectedCategory === 'Personalized' && (
+{selectedCategory === 'Personalized' && !forYou && (
   <section className="personalized-empty-state">
     <h2>Your Personalized Workouts</h2>
-    <p>Your customized workouts will appear here.</p>
+    <p>
+      {forYouLoading
+        ? 'Building your workouts...'
+        : forYouError
+          ? forYouError.message
+          : 'Your customized workouts will appear here.'}
+    </p>
+    {forYouError?.status === 401 && <Link to="/signin">Sign in</Link>}
+    {forYouError?.status === 404 && <Link to="/questionnaire">Take the questionnaire</Link>}
   </section>
 )}
 
 
+{selectedCategory === 'Personalized' && forYou && (
+  <>
+  <section className="featured-workout"
+  onClick={() =>
+    navigate('/workout/for-you', {
+      state: forYou.featured})}
+>
+  <img
+    src= {forYou.featured.image} alt={`${forYou.featured.title} workout`} />
 
+  <div className="featured-workout-info">
+    <h2>{forYou.featured.titlee}</h2>
+    <p>{forYou.featured.minutes} minutes · {forYou.featured.level} · {forYou.featured.equipment}</p>
+  </div>
 
+</section>
+
+<div className="body-focus-heading">
+  <h2>Picked for your goals</h2>
+  </div>
+ 
+    <section className="body-focus-grid">
+      {forYou.focusGroups.map((group) => (
+        <article
+          className="body-focus-card"
+          key={group.id}
+          onClick={() => openFocusGroup(group.id)}
+        >
+          <img src={group.image} alt={`${group.title} workout`} />
+ 
+          <div className="body-focus-card-info">
+            <h3>{group.title}</h3>
+            <p>{openingFocus === group.id ? 'Loading...' : group.subtitle}</p>
+          </div>
+        </article>
+      ))}
+    </section>
+  </>
+)}
 {selectedCategory !== 'Personalized' && (
   <section className="featured-workout"
   onClick={() =>

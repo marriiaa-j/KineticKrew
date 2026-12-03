@@ -27,13 +27,22 @@ function WorkoutDetail() {
 
         <div className="exercise-list">
           {workout.exercises.map((exercise) => (
-            <div className="exercise-item" key={exercise.name}>
-              <h3>{exercise.name}</h3>
-              <p>{exercise.duration}</p>
+            <div className="exercise-item" key={exercise.id || exercise.name}>
+              <div className="exercise-info">
+               <h3>{exercise.name}</h3>
+               <p>{exercise.duration}</p>
+            </div>
+
+            {exercise.gifUrl && (
+                <img
+                  className="exercise-gif"
+                  src={exercise.gifUrl}
+                  alt={`${exercise.name} demonstration`}
+                />
+              )}
             </div>
           ))}
-        </div>
-
+          </div>
         <Link to="/workouts" className="back-button">
           Back to Workouts
         </Link>

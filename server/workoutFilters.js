@@ -5,15 +5,17 @@
 
 const PREFERENCE_FILTERS = {
     "At-Home workouts": {equipments: ["bodyweight"]},
-    "Cardio Workouts": {targetMuscles: ["cardiovascular system"], bodyparts: ["cardio"]},
+    "Cardio": { bodyparts: ["cardio"]},
     "Weight machines": {equipments: ["cable","leverage machine","tire"]},
     "Yoga": {equipments: ["bodyweight"]},
 };
 
 const GOAL_FILTERS ={
-    "Flexibility": {equipments: ["cardio"]}, // work in progress
-    "Build muscle": {equipments:["cable","leverage machine","tire"]}, //work in progress
-    "Endurance": {targetMuscles: ["cardiovascular system"]} //needs a plan to build consistency and goals
+    "Flexibility": {bodyParts:["back","waist", "upper legs"]}, // work in progress
+    "Build muscle": { bodyParts: ["chest", "back", "upper arms", "shoulders", "upper legs"] }, //work in progress
+    "Endurance": {targetMuscles: ["cardiovascular system"]},
+    "Lose weight": { bodyParts: ["cardio"] }, //needs a plan to build consistency and goals
+    "Toned": { bodyParts: ["waist", "upper arms", "upper legs"] },
 };
 
 const BARRIER_FILTERS = {
@@ -25,6 +27,50 @@ const LEVEL_RULES = {
   Intermediate: { sets: 3, reps: 12, holdSeconds: 30, avoidEquipment: [], avoidNameKeywords: [] },
   Advanced:     { sets: 4, reps: 12, holdSeconds: 45, avoidEquipment: [], avoidNameKeywords: [] },
 };
+
+// Workout length in minutes → number of exercises. 
+const TIME_RULES = { 10: 2, 20: 4, 30: 6, 60: 10 };
+ 
+// Default workout length, and the shorter length used when "Time" is a barrier.
+const DEFAULT_MINUTES = 30;
+const SHORT_MINUTES = 20;
+ 
+// Display info for the featured plan of each goal. `timed` plans use seconds instead of reps.
+const GOAL_PLANS = {
+  "Flexibility": {
+    title: "Mobility & Flexibility",
+    image: "https://i.pinimg.com/736x/47/ef/cc/47efcc650dc631bdc16e6ec37c9e8a5d.jpg",
+    timed: true,
+  },
+  "Build muscle": {
+    title: "Build Muscle",
+    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e",
+    timed: false,
+  },
+  "Bulk": {
+    title: "Strength & Size",
+    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e",
+    timed: false,
+  },
+  "Lose weight": {
+    title: "Fat-Burning Cardio",
+    image: "https://i.pinimg.com/1200x/41/7d/9e/417d9ec566e9d0cb6930990079360d99.jpg",
+    timed: true,
+  },
+  "Endurance": {
+    title: "Endurance Builder",
+    image: "https://i.pinimg.com/1200x/41/7d/9e/417d9ec566e9d0cb6930990079360d99.jpg",
+    timed: true,
+  },
+  "Toned": {
+    title: "Tone & Define",
+    image: "https://i.pinimg.com/1200x/73/dc/2d/73dc2d4cec21a83bff4cdb0bde269c62.jpg",
+    timed: false,
+  },
+};
+ 
+/** Goal used when the user picked no goals. */
+const DEFAULT_GOAL = "Toned";
 
 const FOCUS_GROUPS = {
   upper: {
@@ -41,7 +87,7 @@ const FOCUS_GROUPS = {
     title: "Lower Body",
     category: "Strength",
     Subtitle: "·legs · hamstrings ",
-    image: "...", //to-do: add Image of lower body
+    image: "https://i.pinimg.com/736x/c9/a8/ed/c9a8ed282dc7e38def621a76a7a71bd3.jpg", //to-do: add Image of lower body
     bodyParts: ["lower legs", "upper legs"], //db not might have isolated glute workouts
  },
   core: {
@@ -49,11 +95,22 @@ const FOCUS_GROUPS = {
     title: "abdominal",
     category: "Strength",
     Subtitle: "Abs · Stability",
-    image: "...", //to-do: add Image of core
-    bodyParts: ["waist"], //db not might have isolated glute workouts
+    image: "https://i.pinimg.com/1200x/ce/78/6a/ce786ab04ac3632ac42305b015ab06d2.jpg", //to-do: add Image of core
+    bodyParts: ["waist"],
  },
 };
 
+const GOAL_TO_FOCUS = {
+  "Flexibility": ["core", "lower"],
+  "Build muscle": ["upper", "lower"],
+  "Bulk": ["upper", "lower"],
+  "Lose weight": ["lower", "core"],
+  "Endurance": ["lower", "core"],
+  "Toned": ["upper", "core"],
+};
+ 
+/** Words that mean an exercise is held for time instead of counted in reps. */
+const TIMED_KEYWORDS = ["stretch", "pose", "dog", "hold", "plank"];
 /*
 *JSDOC to-do
 */
@@ -69,6 +126,47 @@ function addFilters(answers,lookup, filters){
     }
 }
 
+//Collects the equipement the user based on preference and barriers
+function equipmentFor(answers) {
+  const extra = {};
+  addFilters(answers.workout_preferences || [], PREFERENCE_FILTERS, extra);
+  addFilters(answers.barriers || [], BARRIER_FILTERS, extra);
+  return extra.equipments ? [...new Set(extra.equipments)] : null;
+}
+
+//Describes the equipment limit in words for the workout cards
+function equipmentLabel(equipments) {
+  if (!equipments) return "Any equipment";
+  if (equipments.length === 1 && equipments[0] === "bodyweight") return "No equipment";
+  return "Equipment needed";
+}
+//picks one of the user's goals at random or default goal if none
+function pickGoal(goals) {
+  const known = (goals || []).filter((goal) => GOAL_PLANS[goal]);
+  if (known.length === 0) return DEFAULT_GOAL;
+  return known[Math.floor(Math.random() * known.length)];
+}
+ 
+//Workout length for the user
+function minutesFor(barriers) {
+  return (barriers || []).includes("Time") ? SHORT_MINUTES : DEFAULT_MINUTES;
+}
+
+//Lists the focus cards to show for the user's goals
+function focusGroupsFor(goals) {
+  const ids = [];
+  for (const goal of goals || []) {
+    for (const id of GOAL_TO_FOCUS[goal] || []) {
+      if (!ids.includes(id)) ids.push(id);
+    }
+  }
+  const chosen = ids.length > 0 ? ids : Object.keys(FOCUS_GROUPS);
+  return chosen.map((id) => {
+    const { bodyParts, ...display } = FOCUS_GROUPS[id];
+    return display;
+  });
+}
+ 
 /**
  * Converts an ExerciseDB exercise into the app's exercise shape.
  * @param {Object} ex - One exercise from ExerciseDB's `data` list.
@@ -88,14 +186,13 @@ function toExercise(ex, rules, timed) {
 
   if (timed) {
     exercise.seconds = rules.holdSeconds; 
+    exercise.duration = `${rules.sets} sets of ${rules.holdSeconds} seconds`;
   } else {
     exercise.reps = rules.reps;
+    exercise.duration = `${rules.sets} sets of ${rules.reps}`;
   }
   return exercise;
 }
-
-/** Words that mean an exercise is held for time instead of counted in reps. */
-const TIMED_KEYWORDS = ["stretch", "pose", "dog", "hold", "plank"];
 
 /**
  * Checks whether an exercise should be timed (seconds) instead of reps.
@@ -122,6 +219,18 @@ function shuffle(list) {
   return copy;
 }
 
-module.exports = {PREFERENCE_FILTERS,GOAL_FILTERS,BARRIER_FILTERS,LEVEL_RULES,FOCUS_GROUPS, addFilters,toExercise,isTimed,shuffle};
+//removes exercises the user's level should avoid,by equipment or by name.
+function filterByLevel(exercises, rules) {
+  return exercises.filter((ex) => {
+    const name = ex.name.toLowerCase();
+    const badEquipment = ex.equipments.some((eq) => rules.avoidEquipment.includes(eq));
+    const badName = rules.avoidNameKeywords.some((word) => name.includes(word));
+    return !badEquipment && !badName;
+  });
+}
 
+module.exports = {PREFERENCE_FILTERS, GOAL_FILTERS, BARRIER_FILTERS,
+  LEVEL_RULES, TIME_RULES, GOAL_PLANS, FOCUS_GROUPS, GOAL_TO_FOCUS,
+  addFilters, equipmentFor, equipmentLabel, pickGoal, minutesFor, focusGroupsFor,
+  toExercise, isTimed, shuffle, filterByLevel};
 

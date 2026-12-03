@@ -138,7 +138,7 @@ function toggleWorkoutPreference(preference) {
         return;
     }
 
-    navigate('/workouts'); //Changed CM 
+    navigate('/workouts?tab=for-you'); //Changed CM 
         } catch (err) {
         setSaveError('Could not reach the server. Is the backend running?');
         }
