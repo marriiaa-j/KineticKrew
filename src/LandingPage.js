@@ -1,6 +1,8 @@
+import React, { useState, useEffect } from 'react';
 import './LandingPage.css';
-import { Link } from 'react-router-dom';
-
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { CircleCheck } from 'lucide-react';
+import heroImage from './kinetickrew-hero.jpeg';
 /**
  * @file LandingPage.js
  * @description Frontend landing page for the KineticKrew
@@ -31,10 +33,48 @@ import { Link } from 'react-router-dom';
  */
 
 function LandingPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Controls the logout success banner.
+  const [showLogoutBanner, setShowLogoutBanner] = useState(false);
+
+  // Displays the banner after returning from logout.
+  useEffect(() => {
+    if (location.state?.logoutSuccess) {
+      setShowLogoutBanner(true);
+
+      // Clears the logout status to prevent repeated messages.
+      navigate(location.pathname, {
+        replace: true,
+        state: null
+      });
+    }
+  }, [location.state, location.pathname, navigate]);
+
+  // Automatically hides the banner after 5 seconds.
+  useEffect(() => {
+    if (!showLogoutBanner) return;
+
+    const timer = setTimeout(() => {
+      setShowLogoutBanner(false);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [showLogoutBanner]);
+
   return (
     <div className="landing-page" id="home">
 
-    {/* Navigation bar */}
+      {/* Logout Success Banner */}
+      {showLogoutBanner && (
+        <div className="landing-logout-banner" role="status">
+          <CircleCheck size={24} />
+          <span>You have successfully logged out.</span>
+        </div>
+      )}
+
+      {/* Navigation bar */}
       <nav className="landing-navibar">
 
         {/* Website logo and name */}
@@ -87,7 +127,10 @@ function LandingPage() {
         </div>
 
         <div className="landing-hero-image">
-          {/* Fitness image will go here */}
+          <img
+            src={heroImage}
+            alt="Woman strength training with dumbbells"
+          />
         </div>
 
       </section>

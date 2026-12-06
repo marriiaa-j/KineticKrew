@@ -169,11 +169,16 @@ function Homepage() {
   }
 
   /**
-   * Redirects the user to the Landing Page.
-   */
+    * Redirects the user to the Landing Page
+    * and passes the logout success status.
+  */
   function handleReturnToLanding() {
     setLogoutSuccess(false);
-    navigate('/', { replace: true });
+
+    navigate('/landingpage', {
+      replace: true,
+      state: { logoutSuccess: true }
+    });
   }
 
   return (
