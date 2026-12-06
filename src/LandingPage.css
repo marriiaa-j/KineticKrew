@@ -128,9 +128,17 @@
 
 .landing-hero-image {
   flex: 1;
-  min-height: 400px;
+  min-width: 0;
   background-color: #302946;
   border-radius: 20px;
+  overflow: hidden;
+}
+
+.landing-hero-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 
 .landing-section {
@@ -182,7 +190,9 @@
 
   .landing-hero-image {
     width: 100%;
-    min-height: 300px;
+    height: auto;
+    min-height: 0;
+    flex: none;
   }
 }
 
@@ -202,4 +212,25 @@
   .landing-auth-buttons {
     flex-wrap: wrap;
   }
+}
+
+/* Logout Success Banner */
+.landing-logout-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 15px 5% 0;
+  padding: 18px 22px;
+  background-color: #302946;
+  border: 2px solid #BBA7FF;
+  border-radius: 12px;
+  color: #E4DFF0;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.landing-logout-banner svg {
+  color: #BBA7FF;
+  stroke: #BBA7FF;
+  flex-shrink: 0;
 }
